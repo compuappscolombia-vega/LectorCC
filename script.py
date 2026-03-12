@@ -5,16 +5,23 @@ import time
 import re
 import os
 from datetime import datetime
-import os
 from dotenv import load_dotenv
 
 # Carga las variables del archivo .env
 load_dotenv()
 
-# Ahora las asignamos sin "quemarlas" en el código
+# Asignación de credenciales desde el entorno
 api_key = os.getenv("EPAYCO_PUBLIC_KEY")
 api_secret = os.getenv("EPAYCO_PRIVATE_KEY")
 LOG_FILE = "log_pagos.txt"
+
+def hablar(mensaje):
+    """Utiliza el motor TTS de Termux para hablar."""
+    try:
+        # Ejecuta el comando de voz de Termux
+        subprocess.run(f'termux-tts-speak "{mensaje}"', shell=True)
+    except Exception as e:
+        print(f"Error al intentar hablar: {e}")
 
 def registrar_evento(mensaje):
     """Guarda cada paso en un archivo de texto con marca de tiempo."""
@@ -64,22 +71,30 @@ def procesar_cobro_automatico(pan, mes, anio):
             status = f"PAGO EXITOSO: Ref {recibo}"
             print(f"✅ {status}")
             registrar_evento(status)
-            # Señal de éxito (vibración larga)
+            
+            # ACCIÓN DE ÉXITO: Voz + Vibración
+            hablar("VEGA se ha procesado correctamente")
             subprocess.run("termux-vibrate -d 1000", shell=True)
+            
         else:
             msg = res_data.get('message', 'Declinada')
             status = f"PAGO RECHAZADO: {msg}"
             print(f"❌ {status}")
             registrar_evento(status)
-            # Señal de error (vibraciones cortas)
+            
+            # ACCIÓN DE FALLO: Voz informativa + Vibración corta
+            hablar(f"Atención, el pago ha sido rechazado")
             subprocess.run("termux-vibrate -d 200; sleep 0.1; termux-vibrate -d 200", shell=True)
             
     except Exception as e:
-        registrar_evento(f"ERROR CRÍTICO: {str(e)}")
+        error_critico = f"ERROR CRÍTICO: {str(e)}"
+        registrar_evento(error_critico)
+        hablar("Error en la conexión del sistema")
 
 def escuchar_nfc():
     registrar_evento("V.E.G.A. POS MODO AUTOMÁTICO INICIADO")
     print(">>> V.E.G.A. POS: ESPERANDO TARJETA (MODO DATÁFONO) <<<")
+    hablar("Sistema Vega iniciado y listo para recibir pagos")
     
     while True:
         try:
