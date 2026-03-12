@@ -1,0 +1,5 @@
+.env
+.venv/
+myenv/
+__pycache__/
+log_pagos.txt
